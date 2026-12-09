@@ -1,17 +1,6 @@
 """
 main.py
 
-Programa de exemplo que usa a biblioteca (graph.py, adjacency_list.py,
-adjacency_matrix.py, graph_search.py, statistics_report.py) para:
-  1. Ler um grafo (com ou sem pesos, direcionado ou não) de um arquivo texto,
-     na representação escolhida;
-  2. Escrever, em um único arquivo de saída (--saida): estatísticas do
-     grafo, tempos de execução, e (se pedidos) resultado de distância,
-     de diâmetro, de caminho mínimo ponderado (Dijkstra ou Bellman-Ford) e
-     de Floyd-Warshall.
-  3. Opcionalmente, gerar a árvore de busca (BFS/DFS) e a árvore do
-     Bellman-Ford em arquivos separados, por terem formato tabular próprio.
-
 Uso:
     python main.py caminho/para/grafo.txt [--repr list|matrix] [--saida relatorio.txt] [--direcionado]
 

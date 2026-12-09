@@ -84,7 +84,6 @@ class GraphStatistics:
     # ---- Relatório de estatísticas ----
 
     def as_text(self) -> str:
-        """Relatório de estatísticas formatado."""
         dirigido = self.graph.directed
         grau = "grau de saída" if dirigido else "grau"
         componentes = "componentes fracamente conexas" if dirigido else "componentes conexas"
@@ -128,7 +127,6 @@ class GraphStatistics:
 
     def shortest_path_text(self, u: int, v: int, d: Optional[float],
                            caminho: Optional[List[int]]) -> str:
-        """Formata a distância e o caminho mínimo ponderado entre u e v."""
         if d is None:
             return f"Não há caminho de {u} para {v}.\n"
         if d == float("-inf"):  #  ciclo negativo no meio do caminho
@@ -139,22 +137,18 @@ class GraphStatistics:
 
     def write_shortest_path_report(self, u: int, v: int, d: Optional[float],
                                    caminho: Optional[List[int]], filepath: str) -> None:
-        """Acrescenta a distância e o caminho mínimo ponderado entre u e v."""
         self._append(filepath, "\n" + self.shortest_path_text(u, v, d, caminho))
 
     def write_diameter_report(self, diametro: int, tipo: str, filepath: str) -> None:
-        """Acrescenta o diâmetro ('exato' ou 'aprox')."""
         self._append(filepath, f"\nDiâmetro ({tipo}): {diametro}\n")
 
     def write_time(self, filepath: str, descricao: str, segundos: float) -> None:
-        """Acrescenta uma linha com o tempo de execução de uma operação."""
         self._append(filepath, f"{descricao}: {segundos:.6f} segundos\n")
 
     # ----  Bellman-Ford e Floyd-Warshall ----
 
     @staticmethod
     def bellman_ford_text(target: int, resultado: Dict) -> str:
-        """Resumo do Bellman-Ford até target: ciclo negativo e vértices atingidos."""
         linhas = []
         if resultado["negative_cycle"]:
             linhas.append(f"Ciclo negativo detectado: há ciclo de peso negativo que "
@@ -168,17 +162,12 @@ class GraphStatistics:
         return "\n".join(linhas) + "\n"
 
     def write_bellman_ford_report(self, target: int, resultado: Dict, filepath: str) -> None:
-        """Acrescenta o resumo do Bellman-Ford (ciclo negativo e alcançabilidade)."""
         self._append(filepath, f"\nBellman-Ford (destino {target}):\n"
                                + self.bellman_ford_text(target, resultado))
 
     @staticmethod
     def write_bellman_ford_tree(resultado: Dict, filepath: str) -> None:
-        """
-        Escreve a árvore de caminhos mínimos do Bellman-Ford (arquivo separado,
-        formato tabular): vértice, distância até o destino e próximo vértice
-        no caminho (a raiz, o destino, tem '-').
-        """
+    
         dist, parent = resultado["dist"], resultado["parent"]
         with open(filepath, "w", encoding="utf-8") as f:
             f.write("vertice distancia proximo\n")
@@ -189,7 +178,6 @@ class GraphStatistics:
                 f.write(f"{v} -inf -\n")
 
     def floyd_warshall_text(self, u: int, v: int, resultado: Dict) -> str:
-        """Resumo do Floyd-Warshall e a consulta (u, v)."""
         self.graph.check_vertex(u)
         self.graph.check_vertex(v)
         if resultado["negative_cycle"]:
@@ -201,14 +189,12 @@ class GraphStatistics:
 
     def write_floyd_warshall_report(self, u: int, v: int, resultado: Dict,
                                     filepath: str) -> None:
-        """Acrescenta o resultado do Floyd-Warshall e a consulta (u, v)."""
         self._append(filepath, "\n" + self.floyd_warshall_text(u, v, resultado))
 
     # ---- Árvore de busca (arquivo separado, formato tabular) ----
 
     @staticmethod
     def write_search_tree(result: Dict, filepath: str) -> None:
-        """Escreve a árvore de busca (BFS/DFS): vértice, pai e nível."""
         parent, level = result["parent"], result["level"]
         with open(filepath, "w", encoding="utf-8") as f:
             f.write("vertice pai nivel\n")

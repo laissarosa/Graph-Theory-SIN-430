@@ -99,7 +99,7 @@ class GraphSearch:
 
         for v in range(1, self._graph.num_vertices + 1):
             if v not in visited:
-                component = self._weak_component(v)
+                component = self._bfs_set([v], self._weak_neighbors)
                 visited.update(component)
                 components.append(component)
 
@@ -276,53 +276,19 @@ class GraphSearch:
         heap[i] = v
         pos[v] = i
 
-    # =====================================================================
-    #  Bellman-Ford
-    # =====================================================================
 
     def bellman_ford(self, target: int) -> Dict:
-        """
-        Bellman-Ford: distância e caminho mínimo de TODOS os vértices até
-        target (como no pseudocódigo da aula, M[i, v] = custo mínimo de v até
-        t usando no máximo i arcos). Aceita pesos negativos.
-
-        Otimizações implementadas:
-          1. Memória O(n): em vez da tabela M[0..n-1][1..n], usa-se um único
-             vetor dist[v] (e um vetor succ[v] com o próximo vértice de v no
-             caminho até target), atualizado no lugar.
-          2. Só reexamina quem pode melhorar: na iteração i só se relaxam os
-             predecessores v de vértices w cuja distância mudou na iteração
-             i-1 (lista 'changed'). Se nada mudou, o algoritmo PARA antes da
-             iteração n-1. Isso usa os arcos de entrada de w, por isso o
-             método weighted_predecessors da classe Graph.
-
-        Detecção de ciclo negativo: sem ciclo negativo, tudo converge em no
-        máximo n-1 iterações. Se ainda houve atualização na iteração n,
-        existe ciclo negativo que alcança target. (Em grafos não direcionados
-        toda aresta negativa já é um ciclo negativo, u -> v -> u, e isso sai
-        naturalmente porque a aresta vale como dois arcos.)
-
-        Retorna um dicionário:
-          'dist'     : {v: distância de v até target}, só vértices que
-                       alcançam target e têm distância definida (finita).
-          'parent'   : {v: próximo vértice de v rumo a target} (árvore de
-                       caminhos mínimos enraizada em target; target -> None).
-          'negative_cycle'    : True se há ciclo negativo que alcança target.
-          'negative_infinity' : conjunto dos vértices cuja distância até target
-                       é -inf (alcançam um ciclo negativo que alcança target);
-                       vazio se não há ciclo negativo. Esses vértices ficam
-                       FORA de 'dist' e 'parent'.
-        """
+ 
         g = self._graph
         g.check_vertex(target)
         n = g.num_vertices
 
         dist: List[float] = [self.INF] * (n + 1)
         succ: List[Optional[int]] = [None] * (n + 1)
-        dist[target] = 0.0  # M[0, t] = 0
+        dist[target] = 0.0  
 
-        changed: List[int] = [target]  # vértices cuja distância mudou na última iteração
-        for _ in range(n):  # iterações 1..n
+        changed: List[int] = [target]  
+        for _ in range(n):  
             if not changed:  # otimização: nada mudou, já convergiu
                 break
             changed = self._bellman_ford_round(dist, succ, changed)
@@ -334,7 +300,7 @@ class GraphSearch:
         if negative_cycle:
             # Em 'changed' há ao menos um vértice de cada ciclo negativo que
             # alcança target. Quem alcança esses vértices tem distância -inf.
-            infinitos = self._vertices_reaching(changed)
+            infinitos = set(self._bfs_set(changed, g.predecessors))
 
         validos = [v for v in range(1, n + 1)
                    if dist[v] < self.INF and v not in infinitos]
@@ -354,7 +320,7 @@ class GraphSearch:
         na ordem em que melhoraram).
         """
         g = self._graph
-        proximos: Dict[int, None] = {}  # dict usado como conjunto ordenado
+        proximos: Dict[int, None] = {}  
         for w in changed:
             dw = dist[w]
             for v, custo in g.weighted_predecessors(w):
@@ -365,30 +331,10 @@ class GraphSearch:
                     proximos[v] = None
         return list(proximos)
 
-    def _vertices_reaching(self, seeds: List[int]) -> Set[int]:
-        """
-         Todos os vértices que alcançam algum vértice de seeds
-        (inclusive eles mesmos): BFS pelos arcos de entrada, O(n + m).
-        """
-        g = self._graph
-        vistos: Set[int] = set(seeds)
-        fila = deque(seeds)
-        while fila:
-            w = fila.popleft()
-            for u in g.predecessors(w):
-                if u not in vistos:
-                    vistos.add(u)
-                    fila.append(u)
-        return vistos
-
     @staticmethod
     def path_to_root(parent: Dict[int, Optional[int]],
                      source: int) -> Optional[List[int]]:
-        """
-         Caminho source -> ... -> raiz a partir de uma árvore em que
-        parent[v] é o próximo vértice rumo à raiz (formato do Bellman-Ford).
-        Complementa path_from_parents, que vai da raiz até o vértice.
-        """
+      
         if source not in parent:
             return None
         caminho: List[int] = []
@@ -399,14 +345,7 @@ class GraphSearch:
         return caminho
 
     def shortest_path_bellman_ford(self, u: int, v: int) -> Tuple[Optional[float], Optional[List[int]]]:
-        """
-         Distância e caminho mínimo de u até v por Bellman-Ford
-        (serve para pesos negativos).
-          - (None, None)   : não há caminho de u até v.
-          - (-inf, None)   : u alcança um ciclo negativo que alcança v; não
-                             existe caminho mínimo (a distância é -inf).
-          - (d, caminho)   : caso normal.
-        """
+      
         self._graph.check_vertex(u)
         resultado = self.bellman_ford(v)
         if u in resultado["negative_infinity"]:
@@ -415,9 +354,6 @@ class GraphSearch:
             return None, None
         return resultado["dist"][u], self.path_to_root(resultado["parent"], u)
 
-    # =====================================================================
-    #  Floyd-Warshall
-    # =====================================================================
 
     def floyd_warshall(self) -> Dict:
         """
@@ -475,14 +411,12 @@ class GraphSearch:
 
     @staticmethod
     def floyd_warshall_distance(resultado: Dict, u: int, v: int) -> Optional[float]:
-        """Distância mínima de u até v; None se v não é alcançável de u."""
         GraphSearch._floyd_check(resultado)
         d = resultado["dist"][u][v]
         return None if d == GraphSearch.INF else d
 
     @staticmethod
     def floyd_warshall_path(resultado: Dict, u: int, v: int) -> Optional[List[int]]:
-        """ Caminho mínimo u -> ... -> v; None se não há."""
         GraphSearch._floyd_check(resultado)
         if resultado["dist"][u][v] == GraphSearch.INF:
             return None
@@ -497,7 +431,6 @@ class GraphSearch:
 
     @staticmethod
     def floyd_warshall_tree(resultado: Dict, source: int) -> Dict[int, Optional[int]]:
-        """ Árvore de caminhos mínimos de source: {v: pai} (pai da raiz = None)."""
         GraphSearch._floyd_check(resultado)
         n = len(resultado["dist"]) - 1
         dist, pred = resultado["dist"][source], resultado["parent"][source]
@@ -517,16 +450,19 @@ class GraphSearch:
             return g.neighbors(v) + g.predecessors(v)
         return g.neighbors(v)
 
-    def _weak_component(self, start: int) -> List[int]:
-        """ BFS ignorando a direção dos arcos; devolve a componente de start."""
-        seen: Set[int] = {start}
-        queue = deque([start])
-        order: List[int] = [start]
-        while queue:
-            u = queue.popleft()
-            for w in self._weak_neighbors(u):
-                if w not in seen:
-                    seen.add(w)
-                    order.append(w)
-                    queue.append(w)
-        return order
+    def _bfs_set(self, seeds: List[int], neighbors_fn) -> List[int]:
+        """
+        BFS auxiliar de uso geral: devolve, na ordem de visita, todos os
+        vértices alcançáveis a partir de 'seeds' (inclusive elas) andando pela
+        vizinhança dada por neighbors_fn(v). Vale para várias sementes e para
+        qualquer sentido: arcos de entrada, de saída ou ambos. O(n + m).
+        """
+        vistos = dict.fromkeys(seeds)  # dict como conjunto ordenado
+        fila = deque(vistos)
+        while fila:
+            u = fila.popleft()
+            for w in neighbors_fn(u):
+                if w not in vistos:
+                    vistos[w] = None
+                    fila.append(w)
+        return list(vistos)

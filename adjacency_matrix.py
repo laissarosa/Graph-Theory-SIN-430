@@ -39,13 +39,11 @@ class AdjacencyMatrixGraph(Graph):
         self._weights[self._key(u, v)] = weight
 
     def neighbors(self, v: int) -> List[int]:
-        """Vizinhos de saída de v."""
         self.check_vertex(v)
         row = self._matrix[v]
         return [w for w in range(1, self.num_vertices + 1) if row[w]]
 
     def weighted_neighbors(self, v: int) -> List[Tuple[int, float]]:
-        """Pares (vizinho de saída, peso) de v."""
         self.check_vertex(v)
         row = self._matrix[v]
         pesos = self._weights
@@ -56,11 +54,6 @@ class AdjacencyMatrixGraph(Graph):
         ]
 
     def weighted_predecessors(self, v: int) -> List[Tuple[int, float]]:
-        """
-         Pares (predecessor, peso) de v: varre a COLUNA v da matriz,
-        O(n). No não direcionado a matriz é simétrica e o resultado coincide
-        com weighted_neighbors(v).
-        """
         self.check_vertex(v)
         matriz = self._matrix
         pesos = self._weights
