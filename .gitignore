@@ -1,0 +1,13 @@
+#  Pasta com os grafos de teste
+*.txt
+grafos 
+resultados 
+
+# Documentação
+trabalho-P3.pdf
+
+# arquivos 
+/relatorio/
+/__pycache__/
+Estudos.md
+case_study.py
